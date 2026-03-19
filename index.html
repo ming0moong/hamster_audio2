@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Audio Lab</title>
+  <meta name="theme-color" content="#7e97c9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Audio Lab" />
+  <meta name="description" content="로컬 영상·오디오 파일을 MP3로 추출하는 설치형 앱" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="favicon.png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --bg1:#7e97c9; --bg2:#5f79b1; --card:rgba(255,255,255,.82); --line:rgba(39,54,86,.08);
+      --text:#24314d; --muted:#687695; --shadow:0 24px 48px rgba(28,44,79,.18); --primary:#24314d;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif;color:var(--text);background:linear-gradient(180deg,var(--bg1),var(--bg2));display:flex;justify-content:center;padding:18px 14px 32px}
+    .app{width:100%;max-width:430px}
+    .cover{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.14));border:1px solid rgba(255,255,255,.2);border-radius:32px;padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(18px)}
+    .album{position:relative;aspect-ratio:1;border-radius:28px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 28px rgba(48,63,103,.16);background:radial-gradient(circle at 30% 25%,#fff2cb 0%,#f5cf8d 38%,#d79a54 100%)}
+    .album img{position:absolute;inset:10% 10% 12% 10%;width:80%;height:80%;object-fit:contain;filter:drop-shadow(0 14px 28px rgba(38,47,75,.22))}
+    .vinyl{position:absolute;right:8%;bottom:8%;width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f7fbff 0 10%,#182032 12% 28%,#4d5b7d 30% 40%,#182032 42% 100%);box-shadow:0 10px 24px rgba(0,0,0,.16);opacity:.94}
+    .note{position:absolute;color:rgba(255,255,255,.95);font-size:32px;font-weight:700}
+    .n1{top:13%;right:14%}.n2{top:22%;right:8%;font-size:22px}
+    .meta{text-align:center;padding:18px 10px 8px;color:white}.title{font-size:24px;font-weight:800;letter-spacing:-.02em}.sub{margin-top:6px;font-size:14px;opacity:.9}
+    .panel{margin-top:14px;background:var(--card);border:1px solid rgba(255,255,255,.45);border-radius:28px;padding:16px;backdrop-filter:blur(16px)}
+    .tips{display:grid;gap:8px;margin-bottom:12px}.tip{background:rgba(255,255,255,.65);border:1px solid var(--line);border-radius:16px;padding:11px 12px;font-size:13px;color:var(--muted)}
+    .drop{border:1.5px dashed #b7c8ea;border-radius:22px;background:rgba(255,255,255,.64);min-height:128px;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;cursor:pointer;transition:.18s ease}.drop.dragover{transform:translateY(-1px);border-color:#7f9be0}.drop strong{display:block;font-size:18px}.drop span{display:block;margin-top:7px;font-size:13px;color:var(--muted);line-height:1.45} input[type=file]{display:none}
+    .file,.result,.statusCard{margin-top:12px;background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:20px;padding:14px;display:none}.name{font-weight:800;word-break:break-all}.info{margin-top:4px;color:var(--muted);font-size:13px;line-height:1.45}
+    .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.actions,.download{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    select,button,a.btn{width:100%;border:none;border-radius:18px;padding:14px 16px;font:inherit;font-weight:800} select{background:rgba(255,255,255,.9);color:var(--text);border:1px solid var(--line)} button,a.btn{cursor:pointer} .primary{background:var(--primary);color:white;box-shadow:0 12px 22px rgba(36,49,77,.18)} .soft{background:rgba(255,255,255,.85);color:var(--text);text-decoration:none;text-align:center} button:disabled{opacity:.5;cursor:not-allowed}
+    .statusTop{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}.bar{height:10px;background:rgba(255,255,255,.8);border-radius:999px;overflow:hidden}.fill{width:0;height:100%;background:var(--primary);transition:width .15s ease}.help{margin-top:10px;font-size:12px;color:var(--muted)} .result audio{width:100%;margin:10px 0 0}
+    @media (max-width:420px){body{padding:12px 10px 24px}.cover,.panel{border-radius:26px}.album{border-radius:24px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="cover">
+      <div class="album">
+        <div class="note n1">♪</div>
+        <div class="note n2">♫</div>
+        <img src="icon-512.png" alt="헤드폰 쓴 햄스터 아이콘" />
+        <div class="vinyl"></div>
+      </div>
+      <div class="meta">
+        <div class="title">Audio Lab</div>
+        <div class="sub">로컬 파일만 MP3로 추출</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="tips">
+        <div class="tip">파일 선택 → 추출 → 다운로드 순서로 쓰면 돼.</div>
+        <div class="tip">유튜브 링크는 안 되고, 직접 가진 영상·오디오 파일만 가능해.</div>
+      </div>
+
+      <label class="drop" id="dropZone" for="fileInput">
+        <div>
+          <strong>파일 넣기</strong>
+          <span>mp4 · mov · webm · m4a · wav · mp3<br>클릭하거나 끌어다 놓기</span>
+        </div>
+      </label>
+      <input id="fileInput" type="file" accept="video/*,audio/*" />
+
+      <div class="file" id="fileCard">
+        <div class="name" id="fileName"></div>
+        <div class="info" id="fileInfo"></div>
+      </div>
+
+      <div class="controls">
+        <select id="bitrateSelect">
+          <option value="128k">128 kbps</option>
+          <option value="192k" selected>192 kbps</option>
+          <option value="320k">320 kbps</option>
+        </select>
+        <select id="sampleRateSelect">
+          <option value="44100" selected>44.1 kHz</option>
+          <option value="48000">48 kHz</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="convertBtn" disabled>MP3 추출</button>
+        <button class="soft" id="clearBtn">지우기</button>
+      </div>
+
+      <div class="statusCard" id="progressWrap">
+        <div class="statusTop">
+          <span id="statusText">준비 중</span>
+          <span id="percentText">0%</span>
+        </div>
+        <div class="bar"><div class="fill" id="progressFill"></div></div>
+        <div class="help" id="statusHelp">처음 한 번은 엔진 로딩 때문에 조금 걸릴 수 있어.</div>
+      </div>
+
+      <div class="result" id="resultBox">
+        <div class="name" id="resultName"></div>
+        <div class="info" id="resultInfo"></div>
+        <audio id="audioPreview" controls></audio>
+        <div class="download">
+          <a id="downloadLink" class="btn primary" download="audio.mp3">다운로드</a>
+          <button class="soft" id="againBtn">새 파일</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { FFmpeg } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
+    import { fetchFile, toBlobURL } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js';
+
+    const $ = (id) => document.getElementById(id);
+    const dropZone = $('dropZone');
+    const fileInput = $('fileInput');
+    const fileCard = $('fileCard');
+    const fileName = $('fileName');
+    const fileInfo = $('fileInfo');
+    const bitrateSelect = $('bitrateSelect');
+    const sampleRateSelect = $('sampleRateSelect');
+    const convertBtn = $('convertBtn');
+    const clearBtn = $('clearBtn');
+    const progressWrap = $('progressWrap');
+    const progressFill = $('progressFill');
+    const percentText = $('percentText');
+    const statusText = $('statusText');
+    const statusHelp = $('statusHelp');
+    const resultBox = $('resultBox');
+    const resultName = $('resultName');
+    const resultInfo = $('resultInfo');
+    const audioPreview = $('audioPreview');
+    const downloadLink = $('downloadLink');
+    const againBtn = $('againBtn');
+
+    let selectedFile = null;
+    let ffmpeg = null;
+    let ffmpegLoaded = false;
+    let currentBlobUrl = null;
+
+    const formatBytes = (bytes) => {
+      const units = ['B','KB','MB','GB'];
+      let i = 0; let value = bytes || 0;
+      while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
+      return `${value.toFixed(value >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+    };
+
+    function setFile(file) {
+      selectedFile = file;
+      clearResult();
+      resetProgress();
+      if (!file) {
+        fileCard.style.display = 'none';
+        convertBtn.disabled = true;
+        return;
+      }
+      fileCard.style.display = 'block';
+      fileName.textContent = file.name;
+      fileInfo.textContent = `${file.type || 'file'} · ${formatBytes(file.size)}`;
+      convertBtn.disabled = false;
+    }
+
+    function resetProgress() {
+      progressWrap.style.display = 'none';
+      progressFill.style.width = '0%';
+      percentText.textContent = '0%';
+      statusText.textContent = '준비 중';
+      statusHelp.textContent = '처음 한 번은 엔진 로딩 때문에 조금 걸릴 수 있어.';
+    }
+
+    function setProgress(text, percent, help = '') {
+      progressWrap.style.display = 'block';
+      statusText.textContent = text;
+      progressFill.style.width = `${percent}%`;
+      percentText.textContent = `${Math.round(percent)}%`;
+      statusHelp.textContent = help || statusHelp.textContent;
+    }
+
+    function clearResult() {
+      resultBox.style.display = 'none';
+      audioPreview.removeAttribute('src');
+      if (currentBlobUrl) {
+        URL.revokeObjectURL(currentBlobUrl);
+        currentBlobUrl = null;
+      }
+    }
+
+    async function loadFFmpeg() {
+      if (ffmpegLoaded) return;
+      setProgress('엔진 로딩', 8, '첫 실행 시 필요한 변환 엔진을 불러오는 중이야.');
+      ffmpeg = new FFmpeg();
+      ffmpeg.on('progress', ({ progress }) => setProgress('변환 중', 15 + progress * 80, '브라우저 안에서 MP3를 만드는 중이야.'));
+      const base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
+      const coreURL = await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript');
+      const wasmURL = await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm');
+      await ffmpeg.load({ coreURL, wasmURL });
+      ffmpegLoaded = true;
+      setProgress('준비 완료', 15, '이제 바로 변환할 수 있어.');
+    }
+
+    async function convertToMp3() {
+      if (!selectedFile) return;
+      convertBtn.disabled = true;
+      clearBtn.disabled = true;
+      clearResult();
+      resetProgress();
+      try {
+        await loadFFmpeg();
+        const inputExt = (selectedFile.name.split('.').pop() || 'bin').toLowerCase();
+        const inputName = `input.${inputExt}`;
+        const outputName = 'output.mp3';
+        try { await ffmpeg.deleteFile(inputName); } catch {}
+        try { await ffmpeg.deleteFile(outputName); } catch {}
+        setProgress('파일 준비', 22, '선택한 파일을 변환용으로 불러오는 중이야.');
+        await ffmpeg.writeFile(inputName, await fetchFile(selectedFile));
+        await ffmpeg.exec(['-i', inputName, '-vn', '-ar', sampleRateSelect.value, '-b:a', bitrateSelect.value, '-ac', '2', outputName]);
+        setProgress('완료 정리', 96, '다운로드할 파일을 마무리하고 있어.');
+        const data = await ffmpeg.readFile(outputName);
+        const mp3Blob = new Blob([data.buffer], { type: 'audio/mpeg' });
+        currentBlobUrl = URL.createObjectURL(mp3Blob);
+        const baseName = selectedFile.name.replace(/\.[^.]+$/, '') || 'audio';
+        const downloadName = `${baseName}.mp3`;
+        resultName.textContent = downloadName;
+        resultInfo.textContent = `${bitrateSelect.value} · ${sampleRateSelect.value / 1000} kHz · ${formatBytes(mp3Blob.size)}`;
+        audioPreview.src = currentBlobUrl;
+        downloadLink.href = currentBlobUrl;
+        downloadLink.download = downloadName;
+        resultBox.style.display = 'block';
+        setProgress('완료', 100, '미리듣기 후 바로 다운로드하면 돼.');
+      } catch (e) {
+        alert('변환에 실패했어. 파일이 너무 크거나 브라우저에서 지원이 어려운 형식일 수 있어.');
+        setProgress('오류', 100, '다른 파일로 다시 시도해줘.');
+      } finally {
+        convertBtn.disabled = !selectedFile;
+        clearBtn.disabled = false;
+      }
+    }
+
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault(); dropZone.classList.remove('dragover');
+      const file = e.dataTransfer.files?.[0];
+      if (file) setFile(file);
+    });
+    fileInput.addEventListener('change', (e) => { const file = e.target.files?.[0]; if (file) setFile(file); });
+    convertBtn.addEventListener('click', convertToMp3);
+    clearBtn.addEventListener('click', () => { fileInput.value = ''; setFile(null); });
+    againBtn.addEventListener('click', () => { fileInput.value = ''; setFile(null); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
